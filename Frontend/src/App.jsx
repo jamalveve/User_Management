@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+
 import {
   getUsers,
   createUser,
@@ -19,36 +20,16 @@ import {
 } from "lucide-react";
 
 function App() {
+  // States
   const [users, setUsers] = useState([]);
   const [editingUser, setEditingUser] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCity, setSelectedCity] = useState("All");
+  const [currentPage, setCurrentPage] = useState(1);
 
+  const usersPerPage = 10;
 
-  // Search users by name or email
-  // const filteredUsers = users.filter((user) =>
-  //   (user.name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
-  //   (user.email || "").toLowerCase().includes(searchTerm.toLowerCase())
-  // );
-
-  // Get unique cities from users
-const cities = [...new Set(
-  users.map((user) => user.city).filter(Boolean)
-)];
-
-// Filter users by name, email and city
-const filteredUsers = users.filter((user) => {
-  const matchesSearch =
-    (user.name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (user.email || "").toLowerCase().includes(searchTerm.toLowerCase());
-
-  const matchesCity =
-    selectedCity === "All" || user.city === selectedCity;
-
-  return matchesSearch && matchesCity;
-});
-
-
+  // Fetch Users
   const fetchUsers = async () => {
     try {
       const response = await getUsers();
@@ -62,17 +43,29 @@ const filteredUsers = users.filter((user) => {
     fetchUsers();
   }, []);
 
+  // Add User
   const handleUserAdded = async (user) => {
-    await createUser(user);
-    await fetchUsers();
+    try {
+      await createUser(user);
+      await fetchUsers();
+      setCurrentPage(1);
+    } catch (error) {
+      console.error("Error adding user:", error);
+    }
   };
 
+  // Update User
   const handleUserUpdated = async (id, user) => {
-    await updateUser(id, user);
-    setEditingUser(null);
-    await fetchUsers();
+    try {
+      await updateUser(id, user);
+      setEditingUser(null);
+      await fetchUsers();
+    } catch (error) {
+      console.error("Error updating user:", error);
+    }
   };
 
+  // Delete User
   const handleDelete = async (id) => {
     if (window.confirm("Are you sure you want to delete this user?")) {
       try {
@@ -84,6 +77,7 @@ const filteredUsers = users.filter((user) => {
     }
   };
 
+  // Statistics Cards
   const statCards = [
     {
       title: "Total Users",
@@ -115,6 +109,50 @@ const filteredUsers = users.filter((user) => {
     },
   ];
 
+  // Get Unique Cities
+  const cities = [
+    ...new Set(users.map((user) => user.city).filter(Boolean)),
+  ].sort();
+
+  // Search and City Filter
+  const filteredUsers = users.filter((user) => {
+    const name = (user.name || "").toLowerCase();
+    const email = (user.email || "").toLowerCase();
+    const search = searchTerm.toLowerCase();
+
+    const matchesSearch =
+      name.includes(search) || email.includes(search);
+
+    const matchesCity =
+      selectedCity === "All" || user.city === selectedCity;
+
+    return matchesSearch && matchesCity;
+  });
+
+  // Pagination
+  const totalPages = Math.ceil(
+    filteredUsers.length / usersPerPage
+  );
+
+  const indexOfLastUser = currentPage * usersPerPage;
+  const indexOfFirstUser = indexOfLastUser - usersPerPage;
+
+  const currentUsers = filteredUsers.slice(
+    indexOfFirstUser,
+    indexOfLastUser
+  );
+
+  // Reset to page 1 if current page exceeds available pages
+  const safePage = Math.min(
+    currentPage,
+    Math.max(totalPages, 1)
+  );
+
+  const displayedUsers = filteredUsers.slice(
+    (safePage - 1) * usersPerPage,
+    safePage * usersPerPage
+  );
+
   return (
     <div className="flex min-h-screen bg-[#F5F6FA]">
 
@@ -126,22 +164,26 @@ const filteredUsers = users.filter((user) => {
 
         {/* Header */}
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+
           <div>
             <h1 className="text-2xl font-bold text-[#20243A]">
               User Management
             </h1>
+
             <p className="text-sm text-gray-500 mt-1">
               Manage website users and their information.
             </p>
           </div>
 
           <div className="flex items-center gap-4">
+
             <button className="relative p-2 text-gray-500 hover:bg-white rounded-lg">
               <span className="text-xl">🔔</span>
               <span className="absolute top-1 right-1 w-2 h-2 bg-purple-600 rounded-full"></span>
             </button>
 
             <div className="flex items-center gap-3">
+
               <div className="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center text-purple-700 font-bold">
                 A
               </div>
@@ -150,16 +192,20 @@ const filteredUsers = users.filter((user) => {
                 <p className="text-sm font-semibold text-gray-800">
                   Admin
                 </p>
+
                 <p className="text-xs text-gray-500">
                   Super Admin
                 </p>
               </div>
+
             </div>
           </div>
+
         </header>
 
         {/* Statistics Cards */}
         <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
+
           {statCards.map((stat) => {
             const Icon = stat.icon;
 
@@ -169,6 +215,7 @@ const filteredUsers = users.filter((user) => {
                 className="bg-white rounded-xl p-5 shadow-sm border border-gray-100"
               >
                 <div className="flex items-center gap-4">
+
                   <div className={`${stat.bg} ${stat.text} p-3 rounded-xl`}>
                     <Icon size={23} />
                   </div>
@@ -182,28 +229,34 @@ const filteredUsers = users.filter((user) => {
                       {stat.value}
                     </h2>
                   </div>
+
                 </div>
               </div>
             );
           })}
+
         </section>
 
         {/* User Form */}
         <section className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 mb-8">
+
           <UserForm
             onUserAdded={handleUserAdded}
             editingUser={editingUser}
             onUserUpdated={handleUserUpdated}
             onCancelEdit={() => setEditingUser(null)}
           />
+
         </section>
 
         {/* Users Table */}
         <section className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
 
-          {/* Table Header and Search */}
+          {/* Table Header */}
           <div className="p-6 border-b border-gray-100">
+
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+
               <div>
                 <h2 className="text-lg font-bold text-[#20243A]">
                   All Users
@@ -214,64 +267,62 @@ const filteredUsers = users.filter((user) => {
                 </p>
               </div>
 
-              {/* Search Input */}
-              {/* <div className="relative w-full md:w-80">
-                <Search
-                  size={18}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                /> */}
-                <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+              {/* Search and City Filter */}
+              <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
 
-  {/* Search Input */}
-  <div className="relative w-full sm:w-72">
-    <Search
-      size={18}
-      className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-    />
+                {/* Search Input */}
+                <div className="relative w-full sm:w-72">
 
-    <input
-      type="text"
-      placeholder="Search by name or email..."
-      value={searchTerm}
-      onChange={(e) => setSearchTerm(e.target.value)}
-      className="w-full pl-10 pr-4 py-3 rounded-lg border border-gray-200 text-sm outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
-    />
-  </div>
+                  <Search
+                    size={18}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
 
-  {/* City Filter */}
-  <select
-    value={selectedCity}
-    onChange={(e) => setSelectedCity(e.target.value)}
-    className="w-full sm:w-44 px-4 py-3 rounded-lg border border-gray-200 text-sm outline-none bg-white focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
-  >
-    <option value="All">All Cities</option>
+                  <input
+                    type="text"
+                    placeholder="Search by name or email..."
+                    value={searchTerm}
+                    onChange={(e) => {
+                      setSearchTerm(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                    className="w-full pl-10 pr-4 py-3 rounded-lg border border-gray-200 text-sm outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+                  />
 
-    {cities.map((city) => (
-      <option key={city} value={city}>
-        {city}
-      </option>
-    ))}
-  </select>
+                </div>
 
-    
+                {/* City Filter */}
+                <select
+                  value={selectedCity}
+                  onChange={(e) => {
+                    setSelectedCity(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="w-full sm:w-44 px-4 py-3 rounded-lg border border-gray-200 text-sm outline-none bg-white focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+                >
+                  <option value="All">
+                    All Cities
+                  </option>
 
+                  {cities.map((city) => (
+                    <option key={city} value={city}>
+                      {city}
+                    </option>
+                  ))}
 
-                <input
-                  type="text"
-                  placeholder="Search by name or email..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 rounded-lg border border-gray-200 text-sm outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
-                />
+                </select>
+
               </div>
             </div>
           </div>
 
-          {/* Table */}
+          {/* Users Table */}
           <div className="overflow-x-auto">
+
             <table className="w-full text-left">
 
               <thead className="bg-gray-50 text-gray-500 text-xs uppercase">
+
                 <tr>
                   <th className="px-6 py-4">User</th>
                   <th className="px-6 py-4">Email</th>
@@ -279,24 +330,33 @@ const filteredUsers = users.filter((user) => {
                   <th className="px-6 py-4">City</th>
                   <th className="px-6 py-4 text-center">Actions</th>
                 </tr>
+
               </thead>
 
               <tbody className="divide-y divide-gray-100">
 
-                {filteredUsers.length === 0 ? (
+                {displayedUsers.length === 0 ? (
+
                   <tr>
-                    <td colSpan="5" className="text-center py-10 text-gray-400">
+                    <td
+                      colSpan="5"
+                      className="text-center py-10 text-gray-400"
+                    >
                       {users.length === 0
                         ? "No users found."
                         : "No matching users found."}
                     </td>
                   </tr>
+
                 ) : (
-                  filteredUsers.map((user) => (
+
+                  displayedUsers.map((user) => (
+
                     <tr
                       key={user._id}
                       className="hover:bg-gray-50 transition"
                     >
+
                       <td className="px-6 py-4">
                         <span className="font-semibold text-gray-800">
                           {user.name}
@@ -316,6 +376,7 @@ const filteredUsers = users.filter((user) => {
                       </td>
 
                       <td className="px-6 py-4">
+
                         <div className="flex justify-center gap-2">
 
                           <button
@@ -333,18 +394,75 @@ const filteredUsers = users.filter((user) => {
                           </button>
 
                         </div>
+
                       </td>
+
                     </tr>
+
                   ))
+
                 )}
 
               </tbody>
+
             </table>
           </div>
 
-          {/* Table Footer */}
-          <div className="px-6 py-4 text-sm text-gray-500 border-t border-gray-100">
-            Showing {filteredUsers.length} of {users.length} users
+          {/* Pagination Footer */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-6 py-4 border-t border-gray-100">
+
+            <p className="text-sm text-gray-500">
+
+              Showing{" "}
+              {filteredUsers.length === 0
+                ? 0
+                : (safePage - 1) * usersPerPage + 1}
+
+              {" "}to{" "}
+
+              {Math.min(
+                safePage * usersPerPage,
+                filteredUsers.length
+              )}
+
+              {" "}of{" "}
+
+              {filteredUsers.length} users
+
+            </p>
+
+            <div className="flex items-center gap-2">
+
+              {/* Previous Button */}
+              <button
+                onClick={() =>
+                  setCurrentPage((prev) => Math.max(prev - 1, 1))
+                }
+                disabled={safePage === 1}
+                className="px-3 py-2 text-sm rounded-lg border border-gray-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-50"
+              >
+                Previous
+              </button>
+
+              {/* Page Number */}
+              <span className="px-3 py-2 text-sm font-semibold text-purple-700 bg-purple-50 rounded-lg">
+                {safePage} / {Math.max(totalPages, 1)}
+              </span>
+
+              {/* Next Button */}
+              <button
+                onClick={() =>
+                  setCurrentPage((prev) =>
+                    Math.min(prev + 1, totalPages)
+                  )
+                }
+                disabled={safePage >= totalPages}
+                className="px-3 py-2 text-sm rounded-lg border border-gray-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-gray-50"
+              >
+                Next
+              </button>
+
+            </div>
           </div>
 
         </section>
