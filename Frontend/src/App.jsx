@@ -15,11 +15,39 @@ import {
   UserCheck,
   UserX,
   ShieldCheck,
+  Search,
 } from "lucide-react";
 
 function App() {
   const [users, setUsers] = useState([]);
   const [editingUser, setEditingUser] = useState(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCity, setSelectedCity] = useState("All");
+
+
+  // Search users by name or email
+  // const filteredUsers = users.filter((user) =>
+  //   (user.name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+  //   (user.email || "").toLowerCase().includes(searchTerm.toLowerCase())
+  // );
+
+  // Get unique cities from users
+const cities = [...new Set(
+  users.map((user) => user.city).filter(Boolean)
+)];
+
+// Filter users by name, email and city
+const filteredUsers = users.filter((user) => {
+  const matchesSearch =
+    (user.name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (user.email || "").toLowerCase().includes(searchTerm.toLowerCase());
+
+  const matchesCity =
+    selectedCity === "All" || user.city === selectedCity;
+
+  return matchesSearch && matchesCity;
+});
+
 
   const fetchUsers = async () => {
     try {
@@ -61,7 +89,6 @@ function App() {
       title: "Total Users",
       value: users.length,
       icon: Users,
-      color: "blue",
       bg: "bg-blue-50",
       text: "text-blue-600",
     },
@@ -69,7 +96,6 @@ function App() {
       title: "Active Users",
       value: users.length,
       icon: UserCheck,
-      color: "green",
       bg: "bg-green-50",
       text: "text-green-600",
     },
@@ -77,7 +103,6 @@ function App() {
       title: "Inactive Users",
       value: 0,
       icon: UserX,
-      color: "gray",
       bg: "bg-gray-100",
       text: "text-gray-500",
     },
@@ -85,7 +110,6 @@ function App() {
       title: "Administrators",
       value: 1,
       icon: ShieldCheck,
-      color: "purple",
       bg: "bg-purple-50",
       text: "text-purple-600",
     },
@@ -136,7 +160,6 @@ function App() {
 
         {/* Statistics Cards */}
         <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
-
           {statCards.map((stat) => {
             const Icon = stat.icon;
 
@@ -163,7 +186,6 @@ function App() {
               </div>
             );
           })}
-
         </section>
 
         {/* User Form */}
@@ -179,16 +201,73 @@ function App() {
         {/* Users Table */}
         <section className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
 
+          {/* Table Header and Search */}
           <div className="p-6 border-b border-gray-100">
-            <h2 className="text-lg font-bold text-[#20243A]">
-              All Users
-            </h2>
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-bold text-[#20243A]">
+                  All Users
+                </h2>
 
-            <p className="text-sm text-gray-500 mt-1">
-              Manage and view all registered users.
-            </p>
+                <p className="text-sm text-gray-500 mt-1">
+                  Manage and view all registered users.
+                </p>
+              </div>
+
+              {/* Search Input */}
+              {/* <div className="relative w-full md:w-80">
+                <Search
+                  size={18}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                /> */}
+                <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+
+  {/* Search Input */}
+  <div className="relative w-full sm:w-72">
+    <Search
+      size={18}
+      className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+    />
+
+    <input
+      type="text"
+      placeholder="Search by name or email..."
+      value={searchTerm}
+      onChange={(e) => setSearchTerm(e.target.value)}
+      className="w-full pl-10 pr-4 py-3 rounded-lg border border-gray-200 text-sm outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+    />
+  </div>
+
+  {/* City Filter */}
+  <select
+    value={selectedCity}
+    onChange={(e) => setSelectedCity(e.target.value)}
+    className="w-full sm:w-44 px-4 py-3 rounded-lg border border-gray-200 text-sm outline-none bg-white focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+  >
+    <option value="All">All Cities</option>
+
+    {cities.map((city) => (
+      <option key={city} value={city}>
+        {city}
+      </option>
+    ))}
+  </select>
+
+    
+
+
+                <input
+                  type="text"
+                  placeholder="Search by name or email..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-10 pr-4 py-3 rounded-lg border border-gray-200 text-sm outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+                />
+              </div>
+            </div>
           </div>
 
+          {/* Table */}
           <div className="overflow-x-auto">
             <table className="w-full text-left">
 
@@ -204,16 +283,20 @@ function App() {
 
               <tbody className="divide-y divide-gray-100">
 
-                {users.length === 0 ? (
+                {filteredUsers.length === 0 ? (
                   <tr>
                     <td colSpan="5" className="text-center py-10 text-gray-400">
-                      No users found.
+                      {users.length === 0
+                        ? "No users found."
+                        : "No matching users found."}
                     </td>
                   </tr>
                 ) : (
-                  users.map((user) => (
-                    <tr key={user._id} className="hover:bg-gray-50 transition">
-
+                  filteredUsers.map((user) => (
+                    <tr
+                      key={user._id}
+                      className="hover:bg-gray-50 transition"
+                    >
                       <td className="px-6 py-4">
                         <span className="font-semibold text-gray-800">
                           {user.name}
@@ -251,7 +334,6 @@ function App() {
 
                         </div>
                       </td>
-
                     </tr>
                   ))
                 )}
@@ -260,8 +342,9 @@ function App() {
             </table>
           </div>
 
+          {/* Table Footer */}
           <div className="px-6 py-4 text-sm text-gray-500 border-t border-gray-100">
-            Showing {users.length} users
+            Showing {filteredUsers.length} of {users.length} users
           </div>
 
         </section>
